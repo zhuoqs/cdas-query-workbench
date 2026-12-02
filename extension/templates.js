@@ -1,0 +1,49 @@
+// 编辑人：z；编辑时间：2026-12-01 10:34:25；主要功能：维护带来源与版本的问题模板，生成限定合同范围的纯查询脚本。
+(function(root){
+ 'use strict';
+ const source='docs/需求发布/2026-11-30_资金认领合同关联通用排查/02_CU12-4302-2023-002755-1_生产只读排查_纯SELECT.sql';
+ const validation='历史 SQL 改编 · 本地生成与界面验证；尚未在目标库验证';
+ const catalog=[
+  {id:'contract-identity',module:'合同识别',title:'合同身份与新老映射',steps:['核对完整编号及编号前缀候选，后缀差异只作为线索。','分别查看新老档案；同号或同 GUID 不等于已确认业务链路。'],cases:['2755：历史排查发现实际老合同编号不带 -1；其他合同必须重新核对。'],queries:['identity','candidates']},
+  {id:'claim-contract',module:'资金认领',title:'资金认领搜不到合同',steps:['先确认编号及新老档案。','查看老合同类型、状态和最新有效维护任务；页面权限仍需单独核对。'],cases:['2755：编号后缀不匹配导致搜索不到；未据此修改生产数据。'],queries:['identity','candidates','legacyGate']},
+  {id:'claim-clause',module:'资金认领',title:'能选合同，选不到条款',steps:['同时检查新合同条款与老合同最新有效出租维护条款。','查询认领明细及状态；资格、提交状态仅作线索，不直接判为弹窗拦截原因。','结合返销、清退记录核对剩余额度；本模板不自动给出可认领金额。'],cases:['历史条款排查区分了条款不存在与条款已有认领占用，不能混为一个原因。'],queries:['identity','newClauses','legacyClauses','claims','releases']},
+  {id:'writeoff-missing',module:'销账',title:'已认领或有预存款，但未销账',monthRequired:true,steps:['核对合同余额、认领审批及返销清退明细；认领金额不等于合同可用余额。','核对条款资格、提交状态、收入计划关联，以及指定月计划、预出账和销账明细。','按缺失环节继续查证；无记录不代表任务未执行或允许直接补数据。'],cases:['八合同排查：分别检查计划、条款和销账记录，未使用一个统一修复原因。'],queries:['identity','newClauses','legacyClauses','claims','releases','plans','advance','writeoffs']},
+  {id:'writeoff-difference',module:'销账',title:'销账明细与计划金额不一致',monthRequired:true,steps:['逐条比较计划明细和销账记录，不将合同条款直接关联后求和。','保留取消及失效状态以便追溯；不要把所有记录相加当作有效销账。'],cases:['历史脚本曾修正关联重复问题；本模板使用去重合同 GUID 集合。'],queries:['identity','plans','writeoffs']},
+  {id:'monthly-confirm',module:'月度收入确认',title:'月度确认未体现销账金额',monthRequired:true,steps:['核对指定账期的计划、预出账和销账金额。','确认单 GUID 已知时可补查确认、锁定、冻结状态。','未填写确认单 GUID 时仅生成合同链路查询，不能据此判断确认单状态。'],cases:['966、911：历史案例涉及父子确认单及锁定状态；案例中的重置脚本不进入本查询库。'],queries:['identity','plans','advance','writeoffs','summary']}
+ ].map(t=>({...t,version:'1.0.1',source:[source,...(t.module==='资金认领'?['docs/需求发布/生产资金认领不可选合同只读核查.sql']:[]),...(t.monthRequired?['docs/需求发布/2026-11-30_八合同未销账排查/01_八合同2026年11月只读排查.sql']:[]),...(t.id==='monthly-confirm'?['docs/需求发布/2026-11-30_966与911确认单重置/01_生产月度确认单重置.sql（仅参考状态查询，未复用写入语句）']:[])].join('；'),validation,updatedAt:'2026-12-01',environments:['production','test'],contractModes:['unknown','new','legacy','mixed']}));
+ const modes={unknown:'未知，查询新老数据',new:'新合同档案',legacy:'老合同档案',mixed:'新老数据并存'};
+ function generate(templateId,input){
+  const item=catalog.find(t=>t.id===templateId);if(!item)throw Error('未找到问题模板。');
+  const contract=String(input.contract||'').trim(),month=String(input.month||'').trim(),summaryGuid=String(input.summaryGuid||'').trim();
+  if(!/^[A-Za-z0-9][A-Za-z0-9-]{0,79}$/.test(contract))throw Error('合同编号必填，只接受字母、数字和短横线，最长 80 位。');
+  if(!['production','test'].includes(input.environment)||!Object.hasOwn(modes,input.contractMode))throw Error('请选择有效环境及合同情况。');
+  if((item.monthRequired||month)&&!/^20\d{2}-(0[1-9]|1[0-2])$/.test(month))throw Error('账期请填写有效的 YYYY-MM，例如 2026-12。');
+  if(summaryGuid&&!/^[A-Za-z0-9-]{1,64}$/.test(summaryGuid))throw Error('确认单 GUID 只接受字母、数字和短横线，最长 64 位。');
+  const q="'"+contract+"'",parts=contract.split('-'),prefix=parts.length>=5&&/^\d{1,2}$/.test(parts[parts.length-1])?parts.slice(0,-1).join('-'):contract;
+  // 编辑人：z；编辑时间：2026-12-01 12:10:00；主要功能：用存在性条件替代嵌套 UNION，兼容 CDAS 解析且不重复业务行。
+  const guidScope=column=>{const n=`EXISTS (SELECT 1 FROM t_fcxt_business_contract cs WHERE cs.guid=${column} AND cs.contract_htbh=${q})`,l=`EXISTS (SELECT 1 FROM t_in_fcxt_contract ls WHERE ls.guid=${column} AND ls.contractnumber=${q})`;return input.contractMode==='new'?n:input.contractMode==='legacy'?l:`(${n} OR ${l})`;};
+  // 编辑人：z；编辑时间：2026-12-01 10:45:00；主要功能：沿认领条款回查历史错配单头，避免漏查认领及返销清退。
+  const claimScope=`(${guidScope('f.contract_guid')}`+ (input.contractMode==='legacy'?'':` OR EXISTS (SELECT 1 FROM t_fcxt_ar_fund_claim_clause dx JOIN t_fcxt_business_contract_zjb zx ON zx.guid=dx.contract_clause_guid JOIN t_fcxt_business_contract cx ON cx.guid=zx.htguid WHERE dx.claim_guid=f.guid AND cx.contract_htbh=${q})`)+')';
+  const next=month?String(Number(month.slice(0,4))+(month.slice(5)==='12'?1:0))+'-'+(month.slice(5)==='12'?'01':String(Number(month.slice(5))+1).padStart(2,'0')):'';
+  const task=`SELECT t.guid FROM t_fcxt_contract_daiban t WHERE t.contractid=l.contractnumber AND t.tasksubtype IN ('180101','180102') AND t.state='1' AND t.ztdm='0' ORDER BY t.createtime DESC,t.guid DESC LIMIT 1`;
+  const sqls={
+   identity:`SELECT 'NEW' contract_source,c.contract_htbh contract_number,c.guid,c.contractId,c.purId,c.contractFlag,c.contract_type,c.ztdm,c.prepay_balance,c.arrears_amount FROM t_fcxt_business_contract c WHERE c.contract_htbh=${q} LIMIT 200;\nSELECT 'LEGACY' contract_source,l.contractnumber,l.guid,l.contractid,l.contracttype,l.contractstatus,l.isvalidity,l.reserved50 FROM t_in_fcxt_contract l WHERE l.contractnumber=${q} LIMIT 200`,
+   candidates:`SELECT 'NEW' contract_source,c.contract_htbh contract_number,c.guid FROM t_fcxt_business_contract c WHERE c.contract_htbh LIKE '${prefix}%' LIMIT 200;\nSELECT 'LEGACY' contract_source,l.contractnumber contract_number,l.guid FROM t_in_fcxt_contract l WHERE l.contractnumber LIKE '${prefix}%' LIMIT 200`,
+   legacyGate:`SELECT l.contractnumber,l.guid,l.contracttype,l.contractstatus,l.isvalidity,t.guid latest_task_guid,t.tasksubtype,t.state,t.ztdm FROM t_in_fcxt_contract l LEFT JOIN t_fcxt_contract_daiban t ON t.guid=(${task}) WHERE l.contractnumber=${q} LIMIT 200`,
+   newClauses:`SELECT c.contract_htbh,c.guid contract_guid,z.guid clause_guid,z.sk_sx,z.sk_nr,z.sk_sj,z.sk_je_hs,z.is_qualified,z.submit_status,z.sr_qj_id FROM t_fcxt_business_contract c LEFT JOIN t_fcxt_business_contract_zjb z ON z.htguid=c.guid WHERE c.contract_htbh=${q} ORDER BY c.guid,z.guid LIMIT 200`,
+   legacyClauses:`SELECT l.contractnumber,l.guid contract_guid,t.guid task_guid,t.tasksubtype,z.guid clause_guid,z.sk_sx,z.sk_je_hs,z.is_qualified FROM t_in_fcxt_contract l LEFT JOIN t_fcxt_contract_daiban t ON t.guid=(${task}) LEFT JOIN t_fcxt_contract_zjmx z ON z.dbid=t.guid AND t.tasksubtype='180101' WHERE l.contractnumber=${q} ORDER BY l.guid,z.guid LIMIT 200`,
+   claims:`SELECT f.guid claim_guid,f.claim_no,f.contract_guid,f.flow_status,f.ztdm claim_ztdm,f.current_claim_amount_with_tax claim_header_amount,f.cjsj,f.approved_at,d.guid claim_detail_guid,d.contract_clause_guid,d.ztdm detail_ztdm,d.current_claim_amount_with_tax claim_detail_amount FROM t_fcxt_ar_fund_claim f LEFT JOIN t_fcxt_ar_fund_claim_clause d ON d.claim_guid=f.guid WHERE ${claimScope} ORDER BY f.cjsj DESC,f.guid,d.guid LIMIT 200`,
+   releases:`SELECT 'REVERSAL' reference_type,r.origin_claim_guid,r.guid reference_guid,r.flow_status,r.ztdm,rd.guid detail_guid,rd.contract_clause_guid,rd.ztdm detail_ztdm,rd.reversal_amount_with_tax amount FROM t_fcxt_ar_fund_reversal r JOIN t_fcxt_ar_fund_reversal_clause rd ON rd.reversal_guid=r.guid WHERE r.origin_claim_guid IN (SELECT f.guid FROM t_fcxt_ar_fund_claim f WHERE ${claimScope}) LIMIT 200;\nSELECT 'REFUND' reference_type,r.origin_claim_guid,r.guid reference_guid,r.flow_status,r.ztdm,rd.guid detail_guid,rd.contract_clause_guid,rd.ztdm detail_ztdm,rd.current_refund_amount_with_tax amount FROM t_fcxt_ar_prepay_refund r JOIN t_fcxt_ar_prepay_refund_clause rd ON rd.refund_guid=r.guid WHERE r.origin_claim_guid IN (SELECT f.guid FROM t_fcxt_ar_fund_claim f WHERE ${claimScope}) LIMIT 200`,
+   plans:`SELECT p.guid subplan_guid,p.htguid,p.is_validity,p.plan_status,p.ztdm plan_ztdm,d.guid plan_detail_guid,d.revenue_time,d.month_revenue_amount,d.month_revenue_unamount,d.is_collection,d.writeoff_flag,d.writeoff_status,d.writeoff_amount_with_tax FROM t_fcxt_business_revenue_sub_plan p LEFT JOIN t_fcxt_revenue_sub_plan_detail d ON d.sub_plan_guid=p.guid AND d.revenue_time>='${month}-01' AND d.revenue_time<'${next}-01' WHERE ${guidScope('p.htguid')} ORDER BY p.guid,d.guid LIMIT 200`,
+   advance:`SELECT a.contract_htbh,a.htguid,a.sub_plan_guid,a.collection_time,a.collection_amount_with_tax,a.writeoff_flag,a.writeoff_status,a.writeoff_amount_with_tax FROM t_fcxt_revenue_collection_advance_new_${month.replace('-','')}01 a WHERE a.contract_htbh=${q} AND ${guidScope('a.htguid')} ORDER BY a.sub_plan_guid LIMIT 200`,
+   writeoffs:`SELECT w.guid writeoff_guid,w.htbh,w.htguid,w.claim_guid,w.clause_guid,w.plan_detail_guid,w.revenue_time,w.accounting_period,w.writeoff_status,w.ztdm,w.writeoff_amount_with_tax,w.bill_guid,w.push_status,w.cancel_reason,w.create_time FROM t_fcxt_revenue_writeoff_detail w WHERE (w.htbh=${q} OR ${guidScope('w.htguid')}) AND w.accounting_period='${month}' ORDER BY w.create_time DESC,w.guid LIMIT 200`,
+   summary:summaryGuid?`SELECT s.guid,s.month_revenue_code,s.revenue_time,s.status,s.lock_status,s.lock_type,s.frozen_status FROM t_fcxt_revenue_collection_advance_summary s WHERE s.guid='${summaryGuid}' LIMIT 200`:null
+  };
+  // 编辑人：z；编辑时间：2026-12-01 10:34:25；主要功能：保留合同身份双向核对，条款查询按人工指定的合同分支裁剪。
+  const keys=item.queries.filter(k=>!(input.contractMode==='new'&&k==='legacyClauses')&&!(input.contractMode==='legacy'&&k==='newClauses'));
+  const context={templateId:item.id,version:item.version,title:item.title,environment:input.environment,contractMode:input.contractMode,contract,month,summaryGuid,validation:item.validation,source:item.source,steps:item.steps.slice(),cases:item.cases.slice()};
+  const header=`-- 问题模板 ${item.id} v${item.version}：${item.title}\n-- 环境标记：${input.environment==='production'?'生产':'测试'}；不会切换或验证 CDAS 当前数据库，请核对原页面。\n-- 合同情况：${modes[input.contractMode]}；档案查询始终核对新老两侧。\n-- ${validation}。每条最多 200 行；满 200 行需进一步缩小范围，不能当作完整结果。\n-- 月分表可能尚未建立；缺表时停止并核实，不代表没有业务数据。\n`;
+  return {context,sql:header+keys.filter(k=>sqls[k]).map(k=>'-- '+k+'\n'+sqls[k]+';').join('\n\n')};
+ }
+ const api={catalog,modes,generate};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CDASTemplates=api;
+})(globalThis);
