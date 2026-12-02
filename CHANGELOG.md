@@ -31,4 +31,4 @@ Removed automatic downloads while retaining manual copy/download, partial-batch 
 
 Extract the installation ZIP, load the extension directory in a Chromium browser, save results before upgrading, reload the extension and refresh CDAS. Queries continue through the existing platform session and authorization.
 
-私有仓库仅对获授权账号可见；下载链接不授予额外权限。Private repository downloads require existing repository access.
+仓库与安装包公开可下载，无需邀请。The repository and installation package are publicly available.

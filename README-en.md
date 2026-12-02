@@ -1,6 +1,6 @@
-> Private collaboration repository: https://github.com/zhuoqs/cdas-query-workbench
+> Public repository: https://github.com/zhuoqs/cdas-query-workbench
 >
-> **Download:** Open the [latest release](https://github.com/zhuoqs/cdas-query-workbench/releases/latest), download the installation ZIP under Assets, extract it and load its extension directory. Sign in with an account that has repository access; sharing a link does not grant access.
+> **Download:** Open the [latest release](https://github.com/zhuoqs/cdas-query-workbench/releases/latest), download the installation ZIP under Assets, extract it and load its extension directory. Public downloads do not require a repository invitation.
 >
 > **Release history:** [CHANGELOG.md](CHANGELOG.md). Keep the manifest version, documentation and GitHub release synchronized for future versions.
 # CDAS Query Workbench 0.5.6: adjustable layout and small screens

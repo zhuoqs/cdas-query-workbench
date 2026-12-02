@@ -1,6 +1,6 @@
-> 内部协作仓库（私有）：https://github.com/zhuoqs/cdas-query-workbench
+> 公开仓库：https://github.com/zhuoqs/cdas-query-workbench
 >
-> **下载插件：** 打开 [最新发布页](https://github.com/zhuoqs/cdas-query-workbench/releases/latest)，下载 Assets 中的安装 ZIP，解压后加载 extension 文件夹。请先登录已获仓库权限的 GitHub 账号；仅分享链接不会自动授予访问权限。
+> **下载插件：** 打开 [最新发布页](https://github.com/zhuoqs/cdas-query-workbench/releases/latest)，下载 Assets 中的安装 ZIP，解压后加载 extension 文件夹。公开下载，无需仓库邀请。
 >
 > **版本记录：** [CHANGELOG.md](CHANGELOG.md)。后续更新同时维护版本号、使用说明和对应 Release。
 # CDAS 查询工作台 0.5.6：可调布局与小屏适配
