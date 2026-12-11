@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "CDAS 查询工作台",
-  "version": "0.5.6",
+  "version": "0.5.7",
   "description": "复用 CDAS 原页面查询流程，展示和批量复制本次返回的数据。",
   "minimum_chrome_version": "96",
   "permissions": ["storage"],
@@ -12,3 +12,4 @@
   ],
   "web_accessible_resources": [{"resources": ["workbench.css"], "matches": ["https://cdas.paas.chinaunicom.cn/*"]}]
 }
+

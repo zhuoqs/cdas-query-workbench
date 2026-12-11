@@ -93,7 +93,8 @@
       return content&&normalizeReminder(content.textContent)==='SQL语句中包含函数操作您确定执行吗'&&title?.textContent.trim()==='操作提醒';
     }).filter(dialog=>!dialogs.some(other=>other!==dialog&&dialog.contains(other)&&other.querySelector('.ant-modal-confirm-content,.el-message-box__message,.ivu-modal-confirm-body')));
   }
-  function reminderButtons(dialog,text){return [...dialog.querySelectorAll('button,[role="button"]')].filter(button=>visible(button)&&button.textContent.trim()===text&&!button.disabled&&button.getAttribute('aria-disabled')!=='true');}
+  // 编辑人：z；编辑时间：2026-12-11 15:57；主要功能：兼容 Ant Design 确 定/取 消按钮空白，仍只处理已匹配的函数提醒。
+  function reminderButtons(dialog,text){return [...dialog.querySelectorAll('button,[role="button"]')].filter(button=>visible(button)&&normalizeReminder(button.textContent)===text&&!button.disabled&&button.getAttribute('aria-disabled')!=='true');}
   function resolveReminder(id,confirmationId,proceed){
     const active=submission,confirmation=active?.confirmation;
     if(!active||active.id!==id||!confirmation||confirmation.id!==confirmationId)return;

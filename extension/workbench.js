@@ -13,7 +13,7 @@
   const shadowSupported=!!host.attachShadow;const root=shadowSupported?host.attachShadow({mode:'open'}):host,css=document.createElement('link');css.rel='stylesheet';css.href=demo?'extension/workbench.css':api.runtime.getURL('workbench.css');root.append(css);
   const shell=document.createElement('div');
   shell.innerHTML=`<button class="launcher">打开查询工作台</button><section class="panel hidden">
-  <header class="head"><div><h1>CDAS 查询工作台 <small>0.5.6</small></h1><p>问题模板 · 多语句顺序查询 · 每条 SQL 独立结果</p></div><span class="spacer"></span><span class="badge">${demo?'离线演示 · 固定模拟数据':'沿用当前 CDAS 会话 · '+(navigator.userAgent.includes('Edg/')?'Edge':/360\s*[SE]|QIHU/i.test(navigator.userAgent)?'360 极速模式':'Chromium')}</span><button id="template-toggle">问题模板</button><button id="library-toggle">SQL 库</button><button id="close">返回原页面</button></header>
+  <header class="head"><div><h1>CDAS 查询工作台 <small>0.5.7</small></h1><p>问题模板 · 多语句顺序查询 · 每条 SQL 独立结果</p></div><span class="spacer"></span><span class="badge">${demo?'离线演示 · 固定模拟数据':'沿用当前 CDAS 会话 · '+(navigator.userAgent.includes('Edg/')?'Edge':/360\s*[SE]|QIHU/i.test(navigator.userAgent)?'360 极速模式':'Chromium')}</span><button id="template-toggle">问题模板</button><button id="library-toggle">SQL 库</button><button id="close">返回原页面</button></header>
   <div class="tabbar"><div id="tabs" role="tablist" aria-label="查询页签"></div><button id="new-tab">新建查询</button><button id="remove-tab">关闭当前页签</button></div>
   <div class="layout"><div class="body"><div class="editor-head"><input id="query-name" aria-label="查询名称" maxlength="80"><span id="save-state" class="muted">正在读取草稿…</span><span class="spacer"></span><button id="save-sql">保存到 SQL 库</button><button id="download-sql">导出 SQL</button><button id="sync">读取原页面 SQL / 检查连接</button></div>
   <div id="template-context" class="muted hidden"></div>
@@ -59,8 +59,8 @@
   const batchButtons=document.createElement('span');batchButtons.innerHTML='<button id="copy-batch-results">复制本批结果</button> <button id="download-batch-results">下载本批结果</button>';
   root.querySelector('.export-toolbar').prepend(batchButtons);
   const current=()=>tabs.find(t=>t.id===currentId),selected=()=>current()?.history.find(r=>r.id===current().selected);
-  // 编辑人：z；编辑时间：2026-12-01；主要功能：额外捕获记录不影响最近批次的结果导出。
-  const exportBatchId=()=>{const record=selected();return resultBatches.has(record?.batchId)?record.batchId:[...resultBatches.keys()].pop();};
+  // 编辑人：z；编辑时间：2026-12-11 15:57；主要功能：导出严格关联当前记录或捕获页签，不回退到其他查询批次。
+  const exportBatchId=()=>{const record=selected();return resultBatches.has(record?.batchId)?record.batchId:null;};
   const notice=text=>{$('#notice').textContent=text;};
   // 编辑人：z；编辑时间：2026-12-01 10:34:25；主要功能：模板筛选、说明与生成新页签；环境选择只标记，不改变 CDAS 数据库。
   const templatePanel=document.createElement('section');templatePanel.id='template-panel';templatePanel.className='template-panel hidden';
@@ -126,9 +126,11 @@
     $('#source').textContent=record?` 数据来源 SQL：${record.actualSql||record.sql}。返回上限参数：${result?.SQL_MAX_ROWS??'未提供'}。`:'';
     $('#restore-sql').disabled=!record?.sql;$('#copy-sql').disabled=!record?.sql;
     root.querySelectorAll('[data-export]').forEach(button=>button.disabled=!result);
-    const batchRecords=record?.batchId?tab.history.filter(r=>r.batchId===record.batchId):[];
-    $('#codex-export').disabled=!codexTransfer||!exportBatchId();
-    $('#copy-batch-results').disabled=!exportBatchId();$('#download-batch-results').disabled=$('#copy-batch-results').disabled;
+    const payload=partialPayload(),groups=payload?.queries.length||0,label=tab.external?'本页捕获':'本批';
+    $('#codex-export').disabled=!codexTransfer||!groups;
+    $('#copy-batch-results').textContent=`复制${label}结果（${groups}组）`;$('#download-batch-results').textContent=`下载${label}结果（${groups}组）`;
+    $('#copy-batch-results').title=$('#download-batch-results').title=tab.external?'导出当前捕获页签保留的执行记录，按请求开始顺序排列；每条 SQL 与响应独立，不能推断原页面脚本是否全部执行。':'导出选中执行记录所属批次，每条 SQL 与响应独立。';
+    $('#copy-batch-results').disabled=!groups;$('#download-batch-results').disabled=!groups;
     const area=$('.table-wrap');area.replaceChildren();
     const fields=result?C.fields(result):[],size=Math.max(1,Math.min(200,Math.floor(4000/(fields.length||1)))),count=result?.rows.length||0;
     pageIndex=Math.max(0,Math.min(pageIndex,Math.max(0,Math.ceil(count/size)-1)));
@@ -246,7 +248,16 @@
   }
   function downloadCodexBatch(batchId,activeResults){if(!codexTransfer)return;const payload=codexPayload(batchId,activeResults);download(JSON.stringify(payload,null,2),`codex-query-batch-${batchId}.json`,'application/json;charset=utf-8');}
   async function copy(text){try{await navigator.clipboard.writeText(text);$('.copybox').classList.add('hidden');notice('已复制。表格粘贴到 Excel 前请先将目标区域设为文本。');}catch{const box=$('.copybox');box.classList.remove('hidden');box.value=text;box.focus();box.select();notice('浏览器未允许直接写入剪贴板，已选中内容，请按 Ctrl+C。');}}
-  function partialPayload(){const batchId=exportBatchId(),saved=resultBatches.get(batchId);if(!saved)return null;const queries=[...saved.records.values()].sort((a,b)=>a.batchIndex-b.batchIndex).map(r=>({index:r.batchIndex,sql:r.sql,status:r.status,message:r.message,result:r.result||null,templateContext:r.templateContext||null}));return {schema:'cdas-query-batch/v1',batchId,script:saved.script,total:saved.total,complete:queries.length===saved.total&&queries.every(q=>q.status==='成功'),notExecuted:Math.max(0,saved.total-queries.length),queries};}
+  // 编辑人：z；编辑时间：2026-12-11 15:57；主要功能：整批或当前原页面捕获集合完整导出 SQL、统计、逐组响应和缺页标记。
+  function partialPayload(){
+    const tab=current(),batchId=exportBatchId(),saved=resultBatches.get(batchId),captured=tab?.external&&!selected()?.batchId;
+    if(!saved&&!captured)return null;
+    const records=saved?[...saved.records.values()].sort((a,b)=>a.batchIndex-b.batchIndex):[...tab.history].filter(r=>!r.batchId).sort((a,b)=>a.startedAt-b.startedAt||(a.requestId||0)-(b.requestId||0));
+    const queries=records.map((r,i)=>({index:r.batchIndex||i+1,sql:r.sql,actualSql:r.actualSql||r.sql,status:r.status,message:r.message,rowCount:r.rows??null,columnCount:r.columns??null,elapsed:r.elapsed??null,platformTime:r.platformTime??null,database:r.database||'',hasMoreResult:r.result?.hasMoreResult??null,result:r.result||null,templateContext:r.templateContext||null}));
+    const total=saved?.total||queries.length,complete=queries.length===total&&queries.every(q=>q.status==='成功'&&q.result);
+    const allRowsComplete=!complete||queries.some(q=>q.hasMoreResult===true)?false:queries.every(q=>q.hasMoreResult===false)?true:null;
+    return {schema:'cdas-query-batch/v1',scope:captured?'captured-tab':'workbench-batch',batchId:captured?null:batchId,script:saved?.script||queries.map(q=>q.sql).join(';\n'),total,complete,allRowsComplete,notExecuted:captured?null:Math.max(0,total-queries.length),scopeNote:captured?'当前捕获页签保留的记录（最多50条，结果缓存20条）；不代表原页面脚本全部执行或服务器全部分页。':'当前选中记录所属批次；complete仅表示本批响应齐全，分页请检查各结果hasMoreResult。',queries};
+  }
   $('#copy-batch-results').onclick=()=>{const p=partialPayload();if(p)copy(JSON.stringify(p,null,2));};$('#download-batch-results').onclick=()=>{const p=partialPayload();if(p)download(JSON.stringify(p,null,2),'cdas-batch-results.json','application/json;charset=utf-8');};
   async function drawLibrary(){
     try{const docs=await S.library(),list=$('#library-items');list.replaceChildren();
@@ -275,7 +286,7 @@
   $('#save-sql').onclick=async()=>{const tab=current();if(!tab.sql.trim()){notice('请先输入 SQL。');return;}try{const docId=tab.libraryId||id();await S.set('sql:'+docId,{id:docId,name:tab.name,sql:tab.sql,updatedAt:Date.now()});tab.libraryId=docId;await persist();notice('SQL 已保存到本机共享 SQL 库，其他 CDAS 页面可打开。');drawLibrary();}catch(e){notice('保存 SQL 失败，请先导出文件：'+e.message);}};
   $('#download-sql').onclick=()=>download(editor.value,'cdas-query.sql','text/plain;charset=utf-8');
   root.querySelectorAll('[data-export]').forEach(button=>button.onclick=()=>{
-    const record=selected();if(button.dataset.export==='codex-batch'){const batchId=exportBatchId();if(batchId)downloadCodexBatch(batchId);return;}if(!record?.result)return;const result=record.result,kind=button.dataset.export;
+    const record=selected();if(button.dataset.export==='codex-batch'){if(codexTransfer){const payload=partialPayload();if(payload)download(JSON.stringify({...payload,schema:'cdas-codex-query-batch/v1'},null,2),'codex-query-batch.json','application/json;charset=utf-8');}return;}if(!record?.result)return;const result=record.result,kind=button.dataset.export;
     if(kind==='tsv')return copy(C.tsv(result));if(kind==='json-copy')return copy(JSON.stringify(result,null,2));
     if(kind==='excel'){download(C.excel(result),'cdas-result.xls','application/vnd.ms-excel;charset=utf-8');notice('已导出 HTML 格式 Excel 文本表格（.xls）；Excel 可能提示格式不一致，确认打开即可。');return;}
     const {result:raw,...execution}=record;download(JSON.stringify(kind==='bundle'?{execution,result:raw}:raw,null,2),kind==='bundle'?'cdas-sql-and-result.json':'cdas-result.json','application/json;charset=utf-8');
@@ -289,3 +300,4 @@
   ready=true;switchTab(currentId);drawProgress();incoming.forEach(accept);
   if(demo){$('.launcher').click();$('#connection').textContent='离线演示 · 未连接生产';}
 })();
+

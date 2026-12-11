@@ -3,7 +3,13 @@
 > **Download:** Open the [latest release](https://github.com/zhuoqs/cdas-query-workbench/releases/latest), download the installation ZIP under Assets, extract it and load its extension directory. Public downloads do not require a repository invitation.
 >
 > **Release history:** [CHANGELOG.md](CHANGELOG.md). Keep the manifest version, documentation and GitHub release synchronized for future versions.
-# CDAS Query Workbench 0.5.6: adjustable layout and small screens
+# CDAS Query Workbench 0.5.7: batch export and function reminders
+
+Batch buttons show scope and group count. Workbench exports the selected execution batch; the original-page capture tab exports its retained records with independent SQL, statistics and responses. Single-result buttons still export one result.
+
+Optional confirmation supports spaced Ant Design labels while preserving submission guards. complete indicates retained response completeness; inspect hasMoreResult/allRowsComplete for pagination. Captures retain 50 history entries and 20 response bodies, without inferring original-script completeness. Save results before reloading the extension and refreshing CDAS. Verify version 0.5.7. See [fix notes](docs/2026-12-11-v057-fix-en.md).
+
+## Adjustable layout and small screens
 
 Drag the separator below the SQL editor to adjust its height. Arrow keys adjust the focused separator; double-click restores the default. Editor height persists locally.
 

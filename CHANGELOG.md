@@ -1,5 +1,14 @@
 # 更新记录 / Changelog
 
+## 0.5.7 · 2026-12-11
+
+- 修复原页面捕获导出误取其他批次；批量按钮显示范围和组数。
+- 导出保留逐条 SQL、统计、完整响应与分页标记，缺失结果不标为完整。
+- 兼容函数提醒“确 定 / 取 消”按钮，保留自动确认选项和原有保护。
+- 本地验证六组独立结果复制/下载/Codex与页签隔离、带空格函数确认、24项单元测试、批次与五种尺寸布局。未连接生产库。
+
+Fixed capture export scope and spaced function-dialog labels. Batch exports retain per-query SQL, statistics, responses and pagination evidence. Validated locally with six-result capture/workbench scenarios, clipboard/download/Codex exports, guarded function confirmation, 24 unit tests, batch and layout suites. No production validation.
+
 ## 0.5.6 · 2026-12-02
 
 - SQL 编辑区支持拖动、方向键调整高度，本机保存高度，双击分隔条恢复默认。
