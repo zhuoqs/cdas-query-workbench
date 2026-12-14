@@ -85,6 +85,8 @@
   function diagnose(){const es=adapters(),bs=buttons();send('diagnostic',{editors:es.map(e=>e.type),buttons:bs.length,sql:es.length===1?es[0].get():''});}
   // 编辑人：z；编辑时间：2026-12-02；主要功能：仅接管本次工作台查询的明确函数提醒，保留原平台确认回调。
   const normalizeReminder=text=>String(text||'').replace(/\s/g,'').replace(/[，,。.!！?？]/g,'');
+  // 编辑人：z；编辑时间：2026-12-14；主要功能：记录已处理的弹窗节点，下一语句等待退出动画，不重复确认。
+  const closingReminders=new WeakSet();
   function functionDialogs(){
     const dialogs=[...document.querySelectorAll('[role="dialog"],.ant-modal,.el-message-box,.ivu-modal')].filter(visible);
     return dialogs.filter(dialog=>{
@@ -103,6 +105,7 @@
     const candidates=reminderButtons(dialog,proceed?'确定':'取消');
     if(candidates.length!==1){submission=null;send('adapter-error',{id,message:'无法唯一识别函数提醒按钮，请返回原页面处理。'});return;}
     active.handledDialogs.add(dialog);active.confirmation=null;
+    closingReminders.add(dialog);
     send('function-confirmation-closed',{id});
     if(!proceed)submission=null;
     try{candidates[0].click();if(!proceed)send('adapter-error',{id,message:'已取消函数查询，本批后续语句未提交。'});}
@@ -133,11 +136,12 @@
       if(es.length!==1 || bs.length!==1)throw Error(`原页面识别到 ${es.length} 个编辑器、${bs.length} 个执行按钮。请回原页面执行查询，工作台仍会自动接收结果。`);
       const button=bs[0];
       if(submission)throw Error('原平台仍有待提交的工作台查询，请先处理或结束本地等待。');
-      if(functionDialogs().length)throw Error('原页面已有函数提醒，请先处理已有弹窗后再执行工作台查询。');
+      if(functionDialogs().some(dialog=>!closingReminders.has(dialog)))throw Error('原页面已有函数提醒，请先处理已有弹窗后再执行工作台查询。');
       submission={id:msg.id,sql:msg.sql,afterRequest:serial,autoFunctionConfirm:msg.autoFunctionConfirm===true,handledDialogs:new WeakSet(),triggered:false};
       const deadline=Date.now()+5000;
-      while(button.disabled || button.getAttribute('aria-disabled')==='true'){
-        if(Date.now()>=deadline){submission=null;throw Error('原页面执行按钮仍不可用，本批已暂停；请检查原页面后重新执行未完成语句。');}
+      while(button.disabled || button.getAttribute('aria-disabled')==='true'||functionDialogs().length){
+        if(functionDialogs().some(dialog=>!closingReminders.has(dialog))){submission=null;throw Error('原页面出现新的函数提醒，请先处理弹窗后再执行工作台查询。');}
+        if(Date.now()>=deadline){const closing=functionDialogs().length;submission=null;throw Error(closing?'上一条函数提醒仍未关闭，本批已暂停；请返回原页面检查后仅重试未执行语句。':'原页面执行按钮仍不可用，本批已暂停；请检查原页面后重新执行未完成语句。');}
         await new Promise(resolve=>setTimeout(resolve,100));
         if(submission?.id!==msg.id)return;
       }

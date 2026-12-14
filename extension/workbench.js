@@ -13,7 +13,7 @@
   const shadowSupported=!!host.attachShadow;const root=shadowSupported?host.attachShadow({mode:'open'}):host,css=document.createElement('link');css.rel='stylesheet';css.href=demo?'extension/workbench.css':api.runtime.getURL('workbench.css');root.append(css);
   const shell=document.createElement('div');
   shell.innerHTML=`<button class="launcher">打开查询工作台</button><section class="panel hidden">
-  <header class="head"><div><h1>CDAS 查询工作台 <small>0.5.8</small></h1><p>问题模板 · 多语句顺序查询 · 每条 SQL 独立结果</p></div><span class="spacer"></span><span class="badge">${demo?'离线演示 · 固定模拟数据':'沿用当前 CDAS 会话 · '+(navigator.userAgent.includes('Edg/')?'Edge':/360\s*[SE]|QIHU/i.test(navigator.userAgent)?'360 极速模式':'Chromium')}</span><button id="template-toggle">问题模板</button><button id="library-toggle">SQL 库</button><button id="close">返回原页面</button></header>
+  <header class="head"><div><h1>CDAS 查询工作台 <small>0.5.9</small></h1><p>问题模板 · 多语句顺序查询 · 每条 SQL 独立结果</p></div><span class="spacer"></span><span class="badge">${demo?'离线演示 · 固定模拟数据':'沿用当前 CDAS 会话 · '+(navigator.userAgent.includes('Edg/')?'Edge':/360\s*[SE]|QIHU/i.test(navigator.userAgent)?'360 极速模式':'Chromium')}</span><button id="template-toggle">问题模板</button><button id="library-toggle">SQL 库</button><button id="close">返回原页面</button></header>
   <div class="tabbar"><div id="tabs" role="tablist" aria-label="查询页签"></div><button id="new-tab">新建查询</button><button id="remove-tab">关闭当前页签</button></div>
   <div class="layout"><div class="body"><div class="editor-head"><input id="query-name" aria-label="查询名称" maxlength="80"><span id="save-state" class="muted">正在读取草稿…</span><span class="spacer"></span><button id="save-sql">保存到 SQL 库</button><button id="download-sql">导出 SQL</button><button id="sync">读取原页面 SQL / 检查连接</button></div>
   <div id="template-context" class="muted hidden"></div>
@@ -301,5 +301,6 @@
   ready=true;switchTab(currentId);drawProgress();incoming.forEach(accept);
   if(demo){$('.launcher').click();$('#connection').textContent='离线演示 · 未连接生产';}
 })();
+
 
 

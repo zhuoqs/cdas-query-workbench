@@ -1,5 +1,13 @@
 # 更新记录 / Changelog
 
+## 0.5.9 · 2026-12-14
+
+- 修复第一条响应先返回、函数提醒尚未关闭时第二条被误拦截的问题。
+- 仅等待工作台已确认弹窗退出，最长5秒；不重复确认，保留已有弹窗、审批及SQL变化保护。
+- 保留500条上限；本地延迟关闭弹窗复现与函数确认回归通过，未执行生产SQL。
+
+Wait for an already-handled function reminder to finish closing before submitting the next statement (up to five seconds). Preserve confirmation guards, single-click handling and the 500-statement cap. Validated with delayed-dialog reproduction and local confirmation regressions; no production SQL execution.
+
 ## 0.5.8 · 2026-12-14
 
 - 单批只读 SQL 上限由100条提高到500条，501条在执行前整批拒绝。
