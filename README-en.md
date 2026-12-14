@@ -3,11 +3,11 @@
 > **Download:** Open the [latest release](https://github.com/zhuoqs/cdas-query-workbench/releases/latest), download the installation ZIP under Assets, extract it and load its extension directory. Public downloads do not require a repository invitation.
 >
 > **Release history:** [CHANGELOG.md](CHANGELOG.md). Keep the manifest version, documentation and GitHub release synchronized for future versions.
-# CDAS Query Workbench 0.5.7: batch export and function reminders
+# CDAS Query Workbench 0.5.8: up to 500 statements per batch
 
 Batch buttons show scope and group count. Workbench exports the selected execution batch; the original-page capture tab exports its retained records with independent SQL, statistics and responses. Single-result buttons still export one result.
 
-Optional confirmation supports spaced Ant Design labels while preserving submission guards. complete indicates retained response completeness; inspect hasMoreResult/allRowsComplete for pagination. Captures retain 50 history entries and 20 response bodies, without inferring original-script completeness. Save results before reloading the extension and refreshing CDAS. Verify version 0.5.7. See [fix notes](docs/2026-12-11-v057-fix-en.md).
+Optional confirmation supports spaced Ant Design labels while preserving submission guards. complete indicates retained response completeness; inspect hasMoreResult/allRowsComplete for pagination. Captures retain 50 history entries and 20 response bodies, without inferring original-script completeness. Save results before reloading the extension and refreshing CDAS. Verify version 0.5.8. See [fix notes](docs/2026-12-11-v057-fix-en.md).
 
 ## Adjustable layout and small screens
 
@@ -36,7 +36,7 @@ Automatic downloads on query completion are removed regardless of saved export p
 
 # CDAS Query Workbench 0.5.4
 
-Partial batch export: Copy/Download batch results works independently of the Codex option and remains available when the selected query failed. It includes prior successful rows, errors, completeness and unsubmitted count. Keep the last two batches in page memory only; refresh clears the caches. The batch limit is 100; template 1.0.1 avoids UNION for CDAS compatibility. Table/history display limits remain unchanged and do not truncate the separate batch-export cache.
+Partial batch export: Copy/Download batch results works independently of the Codex option and remains available when the selected query failed. It includes prior successful rows, errors, completeness and unsubmitted count. Keep the last two batches in page memory only; refresh clears the caches. The batch limit is 500; template 1.0.1 avoids UNION for CDAS compatibility. Table/history display limits remain unchanged and do not truncate the separate batch-export cache.
 
 ## Issue templates
 
@@ -80,3 +80,4 @@ Upgrade by overwriting the existing extension directory and reloading that exten
 0.5.4 exports incomplete batches. See docs/2026-12-01-v052-fix-en.md. Export before refreshing; result rows are held only in page memory.
 
 0.5.4 isolates external requests and retains batch export access. See docs/2026-12-01-v053-fix-en.md.
+

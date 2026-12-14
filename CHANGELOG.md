@@ -1,5 +1,13 @@
 # 更新记录 / Changelog
 
+## 0.5.8 · 2026-12-14
+
+- 单批只读 SQL 上限由100条提高到500条，501条在执行前整批拒绝。
+- 保持逐条执行、失败停止和整批独立结果导出；不改变生产账号权限或平台响应行数限制。
+- 本地模拟验证500条全部执行及结果完整导出、501条拒绝。
+
+Raise the read-only batch limit from 100 to 500; reject 501 before execution. Preserve sequential execution, stop-on-failure and complete batch exports. Platform permissions and response row limits are unchanged. Validated with local simulated boundary tests.
+
 ## 0.5.7 · 2026-12-11
 
 - 修复原页面捕获导出误取其他批次；批量按钮显示范围和组数。
