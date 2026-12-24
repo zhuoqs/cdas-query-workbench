@@ -13,7 +13,7 @@
   const shadowSupported=!!host.attachShadow;const root=shadowSupported?host.attachShadow({mode:'open'}):host,css=document.createElement('link');css.rel='stylesheet';css.href=demo?'extension/workbench.css':api.runtime.getURL('workbench.css');root.append(css);
   const shell=document.createElement('div');
   shell.innerHTML=`<button class="launcher">打开查询工作台</button><section class="panel hidden">
-  <header class="head"><div><h1>CDAS 查询工作台 <small>0.5.10</small></h1><p>问题模板 · 多语句顺序查询 · 每条 SQL 独立结果</p></div><span class="spacer"></span><span class="badge">${demo?'离线演示 · 固定模拟数据':'沿用当前 CDAS 会话 · '+(navigator.userAgent.includes('Edg/')?'Edge':/360\s*[SE]|QIHU/i.test(navigator.userAgent)?'360 极速模式':'Chromium')}</span><button id="template-toggle">问题模板</button><button id="library-toggle">SQL 库</button><button id="close">返回原页面</button></header>
+  <header class="head"><div><h1>CDAS 查询工作台 <small>0.5.11</small></h1><p>问题模板 · 多语句顺序查询 · 每条 SQL 独立结果</p></div><span class="spacer"></span><span class="badge">${demo?'离线演示 · 固定模拟数据':'沿用当前 CDAS 会话 · '+(navigator.userAgent.includes('Edg/')?'Edge':/360\s*[SE]|QIHU/i.test(navigator.userAgent)?'360 极速模式':'Chromium')}</span><button id="template-toggle">问题模板</button><button id="library-toggle">SQL 库</button><button id="close">返回原页面</button></header>
   <div class="tabbar"><div id="tabs" role="tablist" aria-label="查询页签"></div><button id="new-tab">新建查询</button><button id="remove-tab">关闭当前页签</button></div>
   <div class="layout"><div class="body"><div class="editor-head"><input id="query-name" aria-label="查询名称" maxlength="80"><span id="save-state" class="muted">正在读取草稿…</span><span class="spacer"></span><button id="save-sql">保存到 SQL 库</button><button id="download-sql">导出 SQL</button><button id="sync">读取原页面 SQL / 检查连接</button></div>
   <div id="template-context" class="muted hidden"></div>
@@ -23,7 +23,7 @@
   <div class="status" role="status">等待查询。草稿自动保存到本机。</div><div id="notice" class="notice" aria-live="polite"></div>
   <section class="results"><div class="result-head"><strong>查询结果</strong><select id="batches" aria-label="选择响应批次"></select><span class="muted" id="counts"></span><span class="spacer"></span></div>
   <div class="result-snapshot"><div class="toolbar"><strong>本批执行 SQL</strong><span id="result-meta" class="muted"></span><span class="spacer"></span><button id="restore-sql">载入该 SQL 到新页签</button><button id="copy-sql">复制执行 SQL</button></div><pre id="result-sql">尚无执行记录</pre></div>
-  <div class="toolbar export-toolbar"><button data-export="json-copy">复制 JSON</button><button data-export="tsv">复制表格</button><button data-export="json">下载 JSON</button><button data-export="bundle">下载 SQL 与结果</button><button data-export="codex-batch" id="codex-export" disabled>导出 Codex 批次</button><button data-export="excel">下载 Excel XML</button><span class="spacer"></span><button id="prev-rows">上一屏</button><span class="muted" id="table-page"></span><button id="next-rows">下一屏</button></div>
+  <div class="toolbar export-toolbar"><button data-export="json-copy">复制 JSON</button><button data-export="tsv">复制表格</button><button data-export="json">下载 JSON</button><button data-export="bundle">下载 SQL 与结果</button><button data-export="codex-batch" id="codex-export" disabled>导出 Codex 批次</button><button data-export="excel">下载 Excel (.xlsx)</button><button data-export="csv">下载 CSV</button><button data-export="txt">下载 TXT</button><span class="spacer"></span><button id="prev-rows">上一屏</button><span class="muted" id="table-page"></span><button id="next-rows">下一屏</button></div>
   <div class="table-wrap"><div class="empty">等待查询结果</div></div></section>
   <textarea class="copybox hidden" readonly aria-label="手动复制内容"></textarea>
   <div class="foot">SQL、草稿和执行统计保存在本机；生产结果行仅保留在当前页面内存。各批独立，不自动翻页查询。<span id="source"></span></div></div>
@@ -289,8 +289,10 @@
   root.querySelectorAll('[data-export]').forEach(button=>button.onclick=()=>{
     const record=selected();if(button.dataset.export==='codex-batch'){if(codexTransfer){const payload=partialPayload();if(payload)download(JSON.stringify({...payload,schema:'cdas-codex-query-batch/v1'},null,2),'codex-query-batch.json','application/json;charset=utf-8');}return;}if(!record?.result)return;const result=record.result,kind=button.dataset.export;
     if(kind==='tsv')return copy(C.tsv(result));if(kind==='json-copy')return copy(JSON.stringify(result,null,2));
-    // 编辑人：z；编辑时间：2026-12-24；主要功能：下载真实Excel XML并明确限制，避免HTML与xls扩展名不匹配。
-    if(kind==='excel'){try{download(C.excelXml(result),'cdas-result.xml','application/xml;charset=utf-8');notice('已导出 Excel XML 工作簿（.xml），所有单元格按文本保存。请使用 Excel / WPS 打开，可另存为 .xlsx。');}catch(error){notice('Excel 导出未完成：'+error.message);}return;}
+    // 编辑人：z；编辑时间：2026-12-24；主要功能：直接下载原生XLSX、带BOM的CSV/TXT，无需修改扩展名或打开方式。
+    if(kind==='excel'){try{download(C.xlsx(result),'cdas-result.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');notice('已导出 Excel (.xlsx)，所有单元格按文本保存，保留长编号与前导零。');}catch(error){notice('Excel 导出未完成：'+error.message);}return;}
+    if(kind==='csv'){download(C.csv(result),'cdas-result.csv','text/csv;charset=utf-8');notice('已导出 UTF-8 CSV。Excel可能自动转换数字和日期；长编号建议使用XLSX。');return;}
+    if(kind==='txt'){download(C.txt(result),'cdas-result.txt','text/plain;charset=utf-8');notice('已导出 UTF-8 TXT，含表头，以制表符分隔；单元格换行和引号按表格规则转义。');return;}
     const {result:raw,...execution}=record;download(JSON.stringify(kind==='bundle'?{execution,result:raw}:raw,null,2),kind==='bundle'?'cdas-sql-and-result.json':'cdas-result.json','application/json;charset=utf-8');
   });
   window.addEventListener('pagehide',()=>{if(ready){clearTimeout(saveTimer);current().sql=editor.value;persist();}});
@@ -302,6 +304,8 @@
   ready=true;switchTab(currentId);drawProgress();incoming.forEach(accept);
   if(demo){$('.launcher').click();$('#connection').textContent='离线演示 · 未连接生产';}
 })();
+
+
 
 
 

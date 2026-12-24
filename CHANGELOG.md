@@ -1,5 +1,14 @@
 # 更新记录 / Changelog
 
+## 0.5.11 · 2026-12-24
+
+- Excel按钮直接生成原生.xlsx，使用标准OOXML/ZIP工作簿，单元格明确为文本。
+- 新增“下载CSV”“下载TXT”按钮，UTF-8 BOM编码；TXT含表头，以制表符分隔。
+- XLSX保留长编号、前导零和公式样式原文；CSV/TXT对公式前缀添加单引号保护，CSV用Excel直接打开时仍可能自动转换数字和日期。
+- 独立openpyxl读取、ZIP完整性、字符往返及三个实际浏览器下载按钮验证通过。未在桌面Excel/WPS实机打开验证。
+
+Native .xlsx exports use an OOXML/ZIP workbook with explicit text cells. Add UTF-8 BOM CSV and tab-delimited TXT downloads. Validated with independent openpyxl, ZIP integrity, value round-trips and all three browser download buttons. Desktop Excel/WPS opening has not been verified.
+
 ## 0.5.10 · 2026-12-24
 
 - Excel导出由HTML伪装的.xls改为真实SpreadsheetML .xml，文件内容与后缀一致。
