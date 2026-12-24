@@ -21,6 +21,22 @@
     const td=x=>'<td style="mso-number-format:\'\\@\';white-space:pre-wrap">'+escape(safe(x))+'</td>';
     return '<!doctype html><html><head><meta charset="utf-8"></head><body><table><tr>'+cols.map(c=>td(c.title)).join('')+'</tr>'+result.rows.map(r=>'<tr>'+cols.map(c=>td(r[c.field])).join('')+'</tr>').join('')+'</table></body></html>';
   }
+  // 编辑人：z；编辑时间：2026-12-24；主要功能：生成真实SpreadsheetML，以XML扩展名导出，所有单元格明确为字符串。
+  function excelXml(result) {
+    const cols=fields(result),rows=result.rows||[];
+    if(cols.length>256||rows.length>65535)throw Error('Excel XML 最多支持256列、65535条数据；请使用 JSON 导出完整结果。');
+    const xml=value=>{
+      const text=value==null?'':typeof value==='object'?JSON.stringify(value):String(value);
+      if(text.length>32767)throw Error('单元格超过32767字符，请使用 JSON 导出完整结果。');
+      if(/[^\u0009\u000a\u000d\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/u.test(text))throw Error('结果包含 XML 不支持的字符，请使用 JSON 导出保留原始值。');
+      return escape(text).replace(/\r/g,'&#13;');
+    };
+    const cell=value=>'<Cell><Data ss:Type="String" xml:space="preserve">'+xml(value)+'</Data></Cell>';
+    return '<?xml version="1.0" encoding="UTF-8"?>\n<?mso-application progid="Excel.Sheet"?>\n'+
+      '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'+
+      '<Worksheet ss:Name="CDAS结果"><Table><Row>'+cols.map(c=>cell(c.title)).join('')+'</Row>'+
+      rows.map(row=>'<Row>'+cols.map(c=>cell(row[c.field])).join('')+'</Row>').join('')+'</Table></Worksheet></Workbook>';
+  }
   // 编辑人：z；编辑时间：2026-11-28 11:40:23；主要功能：线性 SQL 扫描，区分函数与写语句并可靠关联格式化后的 SQL。
   function lex(sql,keepEnd=false) {
     const s=String(sql),out=[];let i=0;
@@ -62,7 +78,7 @@
     if(hasTokens)statements.push(source.slice(start).trim());
     return statements.every(readOnly)?statements:null;
   }
-  const api={splitStatements,fields,tsv,excel,readOnly,sameSql,isQuery:url=>{try{const parsed=new URL(url,'https://cdas.paas.chinaunicom.cn:10225');return parsed.origin==='https://cdas.paas.chinaunicom.cn:10225'&&/^\/cdasapi\/products\/execSql\/dauth\/i\/executeSql\/\d+\/?$/.test(parsed.pathname);}catch{return false;}}};
+  const api={splitStatements,fields,tsv,excel,excelXml,readOnly,sameSql,isQuery:url=>{try{const parsed=new URL(url,'https://cdas.paas.chinaunicom.cn:10225');return parsed.origin==='https://cdas.paas.chinaunicom.cn:10225'&&/^\/cdasapi\/products\/execSql\/dauth\/i\/executeSql\/\d+\/?$/.test(parsed.pathname);}catch{return false;}}};
   if(typeof module!=='undefined' && module.exports)module.exports=api;
   else root.CDASCore=api;
 })(globalThis);

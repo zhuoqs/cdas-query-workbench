@@ -3,11 +3,11 @@
 > **Download:** Open the [latest release](https://github.com/zhuoqs/cdas-query-workbench/releases/latest), download the installation ZIP under Assets, extract it and load its extension directory. Public downloads do not require a repository invitation.
 >
 > **Release history:** [CHANGELOG.md](CHANGELOG.md). Keep the manifest version, documentation and GitHub release synchronized for future versions.
-# CDAS Query Workbench 0.5.9: wait for confirmed dialogs before the next statement
+# CDAS Query Workbench 0.5.10: correct Excel export format
 
 Batch buttons show scope and group count. Workbench exports the selected execution batch; the original-page capture tab exports its retained records with independent SQL, statistics and responses. Single-result buttons still export one result.
 
-Optional confirmation supports spaced Ant Design labels while preserving submission guards. complete indicates retained response completeness; inspect hasMoreResult/allRowsComplete for pagination. Captures retain 50 history entries and 20 response bodies, without inferring original-script completeness. Save results before reloading the extension and refreshing CDAS. Verify version 0.5.9. See [fix notes](docs/2026-12-11-v057-fix-en.md).
+Optional confirmation supports spaced Ant Design labels while preserving submission guards. complete indicates retained response completeness; inspect hasMoreResult/allRowsComplete for pagination. Captures retain 50 history entries and 20 response bodies, without inferring original-script completeness. Save results before reloading the extension and refreshing CDAS. Verify version 0.5.10. See [fix notes](docs/2026-12-11-v057-fix-en.md).
 
 Wait up to five seconds for an already-confirmed dialog to close before the next statement. Preserve unknown-dialog guards and the 500-statement cap. See [fix notes](docs/2026-12-14-v059-dialog-en.md).
 
@@ -72,7 +72,7 @@ Execution snapshots retain the submitted SQL independently from later edits. His
 
 Core uses a linear SQL tokenizer for formatting-tolerant correlation, preserving literal/identifier distinctions. Read-only INSERT()/REPLACE() functions are allowed while write statements are rejected. Bridge reads original XHR/fetch/form/JSON/Request bodies; it never replays payloads. Owner correlation excludes requests already started before the submission. One outstanding workspace execution per original page; editing other tabs remains available. Connection/export notices do not overwrite execution progress. Warn after 8 seconds without a query request; after 90 seconds retain a waiting-confirmation state. Ending local wait does not cancel server execution or auto-retry. Actual production function performance remains unverified.
 
-JSON retains original values; TSV and Excel HTML text export escape special content and neutralize formula prefixes. Excel output is HTML with an .xls extension, not native XLSX. Original page remains accessible for approval and errors.
+JSON retains original values; TSV escapes special content and neutralizes formula prefixes. Excel XML exports a real SpreadsheetML .xml workbook, with explicit String cells preserving IDs and formula-like text. Open with Excel/WPS and optionally save as .xlsx; do not rename to .xls. Limits: 256 columns, 65535 data rows, 32767 characters per cell. Invalid XML characters or oversized data produce a JSON fallback recommendation without truncation. Original page remains accessible for approval and errors.
 
 Verification: Node 20+ `node --test tests/core.test.cjs tests/batch.test.cjs`; set CDAS_PLAYWRIGHT to the Playwright package directory if needed, then run `node tests/browser.test.cjs` and `node tests/v02.test.cjs` and `node tests/batch-browser.test.cjs`. Browser tests route requests to local fixtures; never to production.
 
@@ -82,5 +82,7 @@ Upgrade by overwriting the existing extension directory and reloading that exten
 0.5.4 exports incomplete batches. See docs/2026-12-01-v052-fix-en.md. Export before refreshing; result rows are held only in page memory.
 
 0.5.4 isolates external requests and retains batch export access. See docs/2026-12-01-v053-fix-en.md.
+
+
 
 

@@ -1,5 +1,13 @@
 # 更新记录 / Changelog
 
+## 0.5.10 · 2026-12-24
+
+- Excel导出由HTML伪装的.xls改为真实SpreadsheetML .xml，文件内容与后缀一致。
+- 单元格明确按字符串保存，保留长编号、前导零和公式样式文本；超限或非法XML字符提示使用JSON，避免静默丢失。
+- 25项单元测试及实际浏览器下载/XML解析/字符往返测试通过。未在桌面Excel/WPS实机打开验证。
+
+Replace HTML disguised as .xls with real SpreadsheetML .xml. Explicit String cells preserve identifiers and formula-like text. Reject invalid/oversized XML data with a JSON recommendation. Validated with 25 unit tests and browser download/XML round-trip checks; desktop Excel/WPS opening has not been verified.
+
 ## 0.5.9 · 2026-12-14
 
 - 修复第一条响应先返回、函数提醒尚未关闭时第二条被误拦截的问题。
